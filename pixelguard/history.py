@@ -57,7 +57,8 @@ def verify_matrix(path):
         normalized.append({"engine":key[0],"width":key[1],"height":key[2],
                            "status":row["status"],"changed_fraction":fraction,
                            "config_sha256":p["config_sha256"],"browser_version":p["browser_version"],
-                           "source_sha256":p["source_sha256"],"report_sha256":digest(report_path.parent/"report.json")})
+                           "source_sha256":p["source_sha256"],"reference_sha256":p["files"]["before.png"],
+                           "report_sha256":digest(report_path.parent/"report.json")})
     return {"status":data["status"],"matrix_sha256":digest(path),"rows":normalized}
 
 def connect(path):
@@ -111,7 +112,9 @@ def compare(db,old_id,new_id):
         x,y=old.get(key),new.get(key)
         comparable=bool(x and y and x["config_sha256"]==y["config_sha256"] and
                         x["browser_version"]==y["browser_version"] and
-                        x["source_sha256"][0]==y["source_sha256"][0])
+                        x["source_sha256"][0]==y["source_sha256"][0] and
+                        x.get("reference_sha256") is not None and
+                        x["reference_sha256"]==y.get("reference_sha256"))
         rows.append({"engine":key[0],"width":key[1],"height":key[2],
                      "previous":x["status"] if x else None,"current":y["status"] if y else None,
                      "comparable":comparable,
