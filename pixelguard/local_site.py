@@ -51,6 +51,8 @@ def validate_config(config):
     for item in items:
         if not all(isinstance(item[k],str) and item[k] for k in ("key","group","selector")):
             raise ValueError("nonempty keys, groups and selectors required")
+        if type(item.get("allow_overlap", False)) is not bool:
+            raise ValueError("allow_overlap must be Boolean")
         if item["key"] in keys:
             raise ValueError("duplicate key")
         keys.add(item["key"])
