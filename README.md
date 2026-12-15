@@ -136,3 +136,6 @@ The independent-study tooling now includes a local Streamlit reviewer interface 
 
 ## Interactive visual and responsive add-ons
 The static lab now provides an adjustable RGB threshold, difference heatmap and before/after wipe. The local CLI supports a multi-viewport release gate with individual screenshot and provenance reports. See [static demo](docs/public_demo.md) and [responsive matrix](docs/local_site.md). These are interpretable engineering tools, not evidence that the experimental learned model has improved.
+
+## Release history
+Record verified responsive matrix reports in a local SQLite database, compare comparable releases and export an HTML history report. Explicit review acknowledgements are separate from automatic CI decisions and cannot approve suspected defects. See [release history guide](docs/release_history.md).
