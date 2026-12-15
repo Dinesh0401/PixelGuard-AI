@@ -14,3 +14,5 @@ Open artifacts/local-site/report.html. The example intentionally overlaps two bu
 To enforce a CI gate, append --gate. Exit 0 means no detected regression; exit 2 means review or suspected defect; unexpected errors exit nonzero. This does not guarantee UI correctness. New/missing/hidden configured elements are reviewed. Configure explicit groups to exclude intentional overlays. A human should inspect the report before approval.
 
 This mode uses geometry and pixel evidence only; the advanced controlled demo additionally checks marked clipping, contrast and image failures. It does not load external URLs, upload screenshots, or automatically edit CSS.
+
+Blocked routed resource requests now require review, even if the two incomplete screenshots look identical. Reports retain counts, not URLs. This is a conservative completeness check, not a network security boundary: browser routing is not a sandbox against malicious HTML. Use only trusted self-contained builds.
