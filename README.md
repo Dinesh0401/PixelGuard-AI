@@ -61,3 +61,23 @@ This prototype assumes a controlled viewport, DPR=1, stable element identities a
 5. Deployment packaging and competition demo with reproducible evidence.
 
 No competition outcome is guaranteed.
+
+## Research v2
+Read [research plan and prior work](docs/research_v2.md) and [live demo](docs/demo.md).
+
+```sh
+python -m pixelguard.site_benchmark
+python -m pip install -e ".[demo]"
+streamlit run pixelguard/demo.py --server.address 127.0.0.1
+```
+
+The expanded suite renders three authored layouts at two viewports with eight cases each, including a paint-only fault that the DOM checker cannot see. These are controlled fixtures, not independent website data.
+
+Independent mobile-domain evaluation (199 MB upstream dataset; image-only):
+```sh
+python -m pip install -e ".[external]"
+python -m pixelguard.scry
+```
+The Scry dataset is pinned to revision b97d030c3ed977a9cdcc1d749f844a42f0213377. The workflow publishes per-pair predictions and app-cluster confidence intervals. No external result is claimed until the workflow succeeds. For independent web pairs, use the hash-checked JSONL evaluator described in the research plan.
+
+Split-conformal primitives are implemented and unit-tested separately; they are not yet fitted to a trained model.
