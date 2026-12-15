@@ -18,8 +18,13 @@ def capture(browser, html, width, height, selectors):
     context = browser.new_context(viewport={"width": width, "height": height},
                                   device_scale_factor=1, service_workers="block",
                                   accept_downloads=False)
+    blocked = []
     try:
-        context.route("**/*", lambda route: route.abort())
+        def block(route):
+            # Do not retain URLs: query strings can carry credentials.
+            blocked.append(route.request.resource_type)
+            route.abort()
+        context.route("**/*", block)
         page = context.new_page()
         page.set_default_timeout(5000)
         page.set_content(html, wait_until="load", timeout=10000)
@@ -35,7 +40,7 @@ def capture(browser, html, width, height, selectors):
                                         item.get("allow_overlap", False)))
         with Image.open(BytesIO(page.screenshot(animations="disabled", scale="css",
                                                  timeout=10000))) as img:
-            return img.convert("RGB"), elements
+            return img.convert("RGB"), elements, blocked
     finally:
         context.close()
 
@@ -70,15 +75,20 @@ def compare_files(before,after,config,output):
     with sync_playwright() as p:
         browser=p.chromium.launch()
         try:
-            a,prior=capture(browser,sources[0],w,h,items)
-            b,current=capture(browser,sources[1],w,h,items)
+            a,prior,blocked_before=capture(browser,sources[0],w,h,items)
+            b,current,blocked_after=capture(browser,sources[1],w,h,items)
         finally:
             browser.close()
     complete=len(prior)==len(current)==len(items)
-    report=analyze(a,b,prior if complete else None,current if complete else None)
+    blocked=bool(blocked_before or blocked_after)
+    report=analyze(a,b,prior if complete and not blocked else None,current if complete and not blocked else None)
     result=asdict(report)
-    if not complete:
+    if blocked:
+        result["reason"]="External resource request blocked; render may be incomplete; review required"
+    elif not complete:
         result["reason"]="Configured element missing, ambiguous or hidden; review required"
+    result["blocked_requests_before"]=len(blocked_before)
+    result["blocked_requests_after"]=len(blocked_after)
     result["capture_and_analysis_ms"]=(perf_counter()-t)*1000
     result["missing_before"]=sorted({i["key"] for i in items}-{e.key for e in prior})
     result["missing_after"]=sorted({i["key"] for i in items}-{e.key for e in current})
