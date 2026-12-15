@@ -22,3 +22,12 @@ test("geometry corroboration and abstention",()=>{
  assert.equal(triage(a,a,w,h,null,null).status,"review");
  assert.equal(triage(a,a,w,h,p,c).status,"review");
 });
+
+test("empty geometry, policy drift and sparse differences require review",()=>{
+ const a=image(),p=[el("a",0),el("b",10)];
+ assert.equal(triage(a,a,w,h,[],[]).status,"review");
+ assert.equal(triage(a,a,w,h,p,p.map(e=>({...e,group:"other"}))).status,"review");
+ assert.equal(triage(a,a,w,h,p,p.map(e=>({...e,allow_overlap:true}))).status,"review");
+ const b=paint(image(),1,1,1,1);
+ assert.equal(triage(a,b,w,h,p,p).status,"review");
+});
