@@ -19,3 +19,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python -m pixelguard.browser --case overlap
       - run: python -c "import json; assert json.load(open('artifacts/browser/report.json'))['status']=='suspected_defect'"
+      - run: python -m pixelguard.report
+      - run: test -s artifacts/browser/report.html
+      - run: python -m pixelguard.monitor > artifacts/monitor.jsonl
+      - run: python -c "import json; rows=[json.loads(s) for s in open('artifacts/monitor.jsonl')]; assert len(rows)==7 and any(r['temporal_status']=='persistent_defect' for r in rows)"
