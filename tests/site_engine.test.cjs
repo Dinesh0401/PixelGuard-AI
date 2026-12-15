@@ -31,3 +31,16 @@ test("empty geometry, policy drift and sparse differences require review",()=>{
  const b=paint(image(),1,1,1,1);
  assert.equal(triage(a,b,w,h,p,p).status,"review");
 });
+
+test("heatmap and adjustable threshold",()=>{
+ const a=image(),b=image();b[0]=225;
+ const api=require("../site/engine.js");
+ assert.equal(api.analyze(a,b,w,h,20,1).regions.length,1);
+ assert.equal(api.analyze(a,b,w,h,30,1).regions.length,0);
+ const heat=api.heatmap(a,b,w,h,20);
+ assert.equal(heat[0],255);
+ assert.equal(heat[2],25);
+ assert.equal(heat[3],255);
+ assert.equal(heat[4],heat[5]);
+ assert.throws(()=>api.heatmap(a,b,w,h,256));
+});
