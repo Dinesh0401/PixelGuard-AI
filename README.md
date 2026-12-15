@@ -78,6 +78,21 @@ Independent mobile-domain evaluation (199 MB upstream dataset; image-only):
 python -m pip install -e ".[external]"
 python -m pixelguard.scry
 ```
-The Scry dataset is pinned to revision b97d030c3ed977a9cdcc1d749f844a42f0213377. The workflow publishes per-pair predictions and app-cluster confidence intervals. No external result is claimed until the workflow succeeds. For independent web pairs, use the hash-checked JSONL evaluator described in the research plan.
+The Scry dataset is pinned to revision b97d030c3ed977a9cdcc1d749f844a42f0213377. The workflow publishes per-pair predictions and app-cluster confidence intervals. The external pixel benchmark succeeded; see [external results](docs/external_results.md). For independent web pairs, use the hash-checked JSONL evaluator described in the research plan.
 
 Split-conformal primitives are implemented and unit-tested separately; they are not yet fitted to a trained model.
+
+## Research v3
+- [Controlled V2 results](docs/v2_results.md)
+- [Paired attention architecture and group calibration](docs/model_protocol.md)
+- [Independent blinded web study protocol](docs/independent_web_study.md)
+- [Local Docker deployment](docs/deployment.md)
+- [Competition pitch and judge Q&A](docs/competition_pitch.md)
+
+```sh
+python -m pip install -e ".[learned,external]"
+python -m pixelguard.train_external --epochs 8
+python -m pixelguard.event_benchmark
+```
+
+The learned Scry experiment reuses the upstream test corpus with disjoint app groups and is exploratory, not a fresh blinded test. Group calibration is conservative with few calibration groups. See the learned workflow for measured outcomes; no model performance or successful container deployment is claimed before the corresponding checks finish.
