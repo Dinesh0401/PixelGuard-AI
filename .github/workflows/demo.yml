@@ -1,0 +1,41 @@
+name: Demo deployment checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'pixelguard/demo.py'
+      - 'tests/test_demo_ui.py'
+      - '.github/workflows/demo.yml'
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e '.[dev,browser,demo]'
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest tests/test_demo_ui.py -q
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t pixelguard:ci .
+      - run: |
+          docker run -d --name pixelguard -p 127.0.0.1:8501:8501 pixelguard:ci
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs pixelguard
+          exit 1
+      - run: docker exec pixelguard python -c "from pixelguard.demo import inspect_scenario; assert inspect_scenario('checkout','paint_failure',800)[3]['fusion'] is None"
+      - if: always()
+        run: docker rm -f pixelguard || true
