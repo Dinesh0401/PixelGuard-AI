@@ -33,7 +33,8 @@ def train(output,epochs=8,seed=42,alpha=.2):
     split=partition((r["group"] for r in rows),seed)
     subsets={k:[r for r in rows if r["group"] in ids] for k,ids in split.items()}
     def loader(name,shuffle=False):
-        return DataLoader(subsets[name],batch_size=16,shuffle=shuffle,
+        batch_rows=[{k:r[k] for k in ("a","b","id","group","truth")} for r in subsets[name]]
+        return DataLoader(batch_rows,batch_size=16,shuffle=shuffle,
                           generator=torch.Generator().manual_seed(seed))
     device=torch.device("cuda" if torch.cuda.is_available() else "cpu")
     net=Siamese().to(device)
