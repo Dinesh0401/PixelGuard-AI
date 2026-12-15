@@ -133,3 +133,6 @@ The [release packaging workflow](https://github.com/Dinesh0401/PixelGuard-AI/act
 The [independent web study protocol](docs/independent_web_study.md) includes commands to collect hash-verified captures, generate separate blinded reviewer archives, adjudicate returned labels and run the frozen evaluator. No human labels or new independent results have been fabricated. See [release checklist](docs/release_checklist.md).
 
 The independent-study tooling now includes a local Streamlit reviewer interface and an explicit cost model for false alarms, missed defects and human review. See the [study protocol](docs/independent_web_study.md) for commands and assumptions. No reviewer performance is claimed before real data are collected.
+
+## Interactive visual and responsive add-ons
+The static lab now provides an adjustable RGB threshold, difference heatmap and before/after wipe. The local CLI supports a multi-viewport release gate with individual screenshot and provenance reports. See [static demo](docs/public_demo.md) and [responsive matrix](docs/local_site.md). These are interpretable engineering tools, not evidence that the experimental learned model has improved.
