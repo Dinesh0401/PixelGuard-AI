@@ -126,3 +126,8 @@ python -m http.server 8000 --directory site
 ```
 
 Open http://localhost:8000. Compare built-in controlled scenarios or your own same-size screenshots without uploading them. The static demo uses deterministic image/geometry rules, not learned inference. [Public demo and GitHub Pages setup](docs/public_demo.md). Pages publication requires repository settings and an explicit workflow dispatch; no public URL is claimed yet.
+
+## Release candidate and independent study
+The [release packaging workflow](https://github.com/Dinesh0401/PixelGuard-AI/actions/runs/49619857213) successfully built and installed the package in a clean environment at its recorded commit. It publishes package archives, dependency versions and SHA-256 checksums as workflow artifacts, not a public PyPI release.
+
+The [independent web study protocol](docs/independent_web_study.md) includes commands to collect hash-verified captures, generate separate blinded reviewer archives, adjudicate returned labels and run the frozen evaluator. No human labels or new independent results have been fabricated. See [release checklist](docs/release_checklist.md).
