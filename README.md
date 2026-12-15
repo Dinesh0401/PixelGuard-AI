@@ -41,7 +41,7 @@ Optional learned baseline:
 python -m pip install -e ".[learned]"
 python -m pixelguard.learned --epochs 5 --device auto
 ```
-The training script writes weights and measured metrics into `artifacts/cnn/`. CNN performance is not claimed until actually trained and independently evaluated.
+The training script writes weights and measured metrics into `artifacts/cnn/`. CNN training has been executed; see [learned results](docs/learned_results.md) for the synthetic success and external failure.
 
 ## Research and results
 - [Mathematical derivation](docs/mathematics.md)
@@ -53,12 +53,12 @@ Initial synthetic experiment: 15 tests passed, Chromium overlap smoke check pass
 ## Boundaries
 This prototype assumes a controlled viewport, DPR=1, stable element identities and explicitly comparable peers. It does not establish CSS causality, certify accessibility, detect every possible visual defect, or provide a validated live FPS guarantee. Browser experiments use local generated HTML, not authenticated websites. Do not expose sensitive screenshots.
 
-## Next research milestones
-1. Diverse independently authored website families and human-labeled expected changes.
-2. Text clipping, contrast, broken images, intentional overlays and responsive reflow.
-3. Learned visual model evaluation, validation-only calibration and error analysis.
-4. Event-level temporal benchmark, capture-to-decision latency and safe CI integration.
-5. Deployment packaging and competition demo with reproducible evidence.
+## Outstanding research and release gates
+1. Fresh blinded independent web pairs with DOM evidence and independent human labels.
+2. Learned model generalization meeting frozen promotion criteria.
+3. Wider fault coverage and field latency evaluation.
+4. Public hosting configuration and security review.
+5. Manuscript review before submission.
 
 No competition outcome is guaranteed.
 
@@ -80,7 +80,7 @@ python -m pixelguard.scry
 ```
 The Scry dataset is pinned to revision b97d030c3ed977a9cdcc1d749f844a42f0213377. The workflow publishes per-pair predictions and app-cluster confidence intervals. The external pixel benchmark succeeded; see [external results](docs/external_results.md). For independent web pairs, use the hash-checked JSONL evaluator described in the research plan.
 
-Split-conformal primitives are implemented and unit-tested separately; they are not yet fitted to a trained model.
+Split-conformal primitives were subsequently evaluated on the trained external model; see V3 results.
 
 ## Research v3
 - [Controlled V2 results](docs/v2_results.md)
@@ -104,3 +104,17 @@ python -m pixelguard.promotion artifacts/siamese/metrics.json
 ```
 
 Passing this screen is not production approval. Independent web data and human adjudication remain outstanding.
+
+## Developer workflow and completion audit
+
+Compare trusted, self-contained HTML builds locally:
+```sh
+python -m pixelguard.local_site examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json
+```
+Open `artifacts/local-site/report.html`. Append `--gate` to block suspected defects or unresolved reviews in CI. External resources are blocked. See [local site guide](docs/local_site.md).
+
+- [V4 measured development ablation](docs/v4_results.md)
+- [Technical research manuscript draft](docs/research_manuscript.md)
+- [Completion and release audit](docs/completion_audit.md)
+
+The local research prototype, reproducible experiments, interactive dashboard and Docker deployment are implemented. The learned model remains blocked; a fresh independently adjudicated web dataset and public hosting are not complete. The paper is a draft, not a submitted or peer-reviewed publication.
