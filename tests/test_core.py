@@ -69,3 +69,16 @@ def test_benchmark_accounting():
     assert result["results"]["pixel"]["fp"]==2
     assert result["results"]["fusion"]["review_negative"]==2
     assert result["results"]["fusion"]["tp"]==4
+
+
+def test_scope_and_small_change_review():
+    image,prior=scene(0,"unchanged")
+    assert analyze(image,image,[],[]).status=="review"
+    modified=[Element(e.key,e.box,"changed",e.allow_overlap) for e in prior]
+    assert analyze(image,image,prior,modified).status=="review"
+    modified=[Element(e.key,e.box,e.group,not e.allow_overlap) for e in prior]
+    assert analyze(image,image,prior,modified).status=="review"
+    b=image.copy()
+    b.putpixel((0,0),(255,255,255))
+    r=analyze(image,b,prior,prior)
+    assert r.changed_fraction>0 and not r.regions and r.status=="review"
