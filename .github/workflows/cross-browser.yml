@@ -1,0 +1,23 @@
+name: Cross-browser regression checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'pixelguard/local_site.py'
+      - 'pixelguard/viewport_matrix.py'
+      - 'tests/test_cross_browser.py'
+      - '.github/workflows/cross-browser.yml'
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e '.[dev,browser]'
+      - run: python -m playwright install --with-deps chromium firefox webkit
+      - run: python -m pytest -m browser tests/test_cross_browser.py -q
