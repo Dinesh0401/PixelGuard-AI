@@ -65,16 +65,18 @@ def validate_config(config):
     return w,h,items
 
 
-def compare_files(before,after,config,output):
+def compare_files(before,after,config,output,engine="chromium"):
     from playwright.sync_api import sync_playwright
     from .report import render
+    if engine not in ("chromium","firefox","webkit"):
+        raise ValueError("unsupported browser engine")
     w,h,items=validate_config(config)
     sources=[Path(p).read_text(encoding="utf-8") for p in (before,after)]
     if any(len(s)>2_000_000 for s in sources):
         raise ValueError("HTML exceeds 2 million character limit")
     t=perf_counter()
     with sync_playwright() as p:
-        browser=p.chromium.launch()
+        browser=getattr(p,engine).launch()
         try:
             browser_version=browser.version
             a,prior,blocked_before=capture(browser,sources[0],w,h,items)
@@ -106,7 +108,7 @@ def compare_files(before,after,config,output):
                 "elements":[asdict(e) for e in elements]},indent=2),encoding="utf-8")
         else:
             path.unlink(missing_ok=True)
-    result["capture_provenance"]={"browser":"chromium","browser_version":browser_version,
+    result["capture_provenance"]={"browser":engine,"browser_version":browser_version,
         "viewport":[w,h],"dpr":1,"source_sha256":[sha256(s.encode("utf-8")).hexdigest() for s in sources],
         "config_sha256":sha256(json.dumps(config,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
         "files":{p.name:sha256(p.read_bytes()).hexdigest() for p in
@@ -121,8 +123,9 @@ def main():
     p.add_argument("before");p.add_argument("after");p.add_argument("config")
     p.add_argument("--output",default="artifacts/local-site")
     p.add_argument("--gate",action="store_true",help="exit 2 on suspected defect or review")
+    p.add_argument("--engine",choices=("chromium","firefox","webkit"),default="chromium")
     a=p.parse_args()
-    r=compare_files(a.before,a.after,json.loads(Path(a.config).read_text(encoding="utf-8")),a.output)
+    r=compare_files(a.before,a.after,json.loads(Path(a.config).read_text(encoding="utf-8")),a.output,engine=a.engine)
     print(json.dumps(r,indent=2))
     if a.gate and r["status"]!="no_detected_regression":
         raise SystemExit(2)
