@@ -1,0 +1,37 @@
+name: Release candidate packaging
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'pyproject.toml'
+      - 'pixelguard/**'
+      - '.github/workflows/release-check.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - run: |
+          python -m venv /tmp/pixelguard-release
+          /tmp/pixelguard-release/bin/python -m pip install dist/*.whl
+          cd /tmp
+          /tmp/pixelguard-release/bin/pixelguard --help
+          /tmp/pixelguard-release/bin/python -m pixelguard.benchmark --count 2
+      - run: |
+          /tmp/pixelguard-release/bin/python -m pip freeze > dist/installed-requirements.txt
+          git rev-parse HEAD > dist/source-commit.txt
+          cd dist
+          sha256sum *.whl *.tar.gz installed-requirements.txt source-commit.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixelguard-release-candidate
+          path: dist/
