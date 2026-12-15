@@ -24,6 +24,23 @@ def capture(page,family,case):
     return image,evidence,unknown,elements
 
 
+def compare(reference,current):
+    a,e0,u0,g0=reference
+    b,e1,u1,g1=current
+    mask=change_mask(a,b)
+    localized=regions(mask)
+    pixel=bool(localized)
+    viewport=Box(0,0,*b.size)
+    geom=regressions(inspect(g0,viewport),inspect(g1,viewport))
+    semantic=new_evidence(e0,e1)
+    dom=bool(geom or semantic)
+    # Unexplained paint changes remain review instead of acceptance.
+    fused=True if dom and pixel else None if (dom or pixel or u0 or u1) else False
+    return {"pixel":pixel,"dom":dom,"fusion":fused,"changed_fraction":float(mask.mean()),
+            "geometry":[asdict(g) for g in geom],"evidence":[asdict(e) for e in semantic],
+            "regions":[asdict(r) for r in localized],"unknown":u1}
+
+
 def run(output):
     from playwright.sync_api import sync_playwright
     rows=[]
@@ -37,20 +54,10 @@ def run(output):
                     for case in CASES:
                         start=perf_counter()
                         b,e1,u1,g1=capture(page,family,case)
-                        mask=change_mask(a,b)
-                        pixel=bool(regions(mask))
-                        viewport=Box(0,0,*b.size)
-                        geom=regressions(inspect(g0,viewport),inspect(g1,viewport))
-                        semantic=new_evidence(e0,e1)
-                        dom=bool(geom or semantic)
-                        # Unexplained paint changes remain review rather than being accepted.
-                        fused=True if dom and pixel else None if (dom or pixel or u0 or u1) else False
+                        result=compare((a,e0,u0,g0),(b,e1,u1,g1))
                         rows.append({"family":family,"width":width,"case":case,
-                                     "truth":case in POSITIVE,"pixel":pixel,"dom":dom,"fusion":fused,
-                                     "changed_fraction":float(mask.mean()),
-                                     "geometry":[asdict(g) for g in geom],
-                                     "evidence":[asdict(e) for e in semantic],
-                                     "unknown":u1,"capture_and_analysis_ms":(perf_counter()-start)*1000})
+                                     "truth":case in POSITIVE,**result,
+                                     "capture_and_analysis_ms":(perf_counter()-start)*1000})
                 page.close()
         finally:
             browser.close()
