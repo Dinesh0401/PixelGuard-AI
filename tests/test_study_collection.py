@@ -25,6 +25,9 @@ def test_handoff(tmp_path):
     add(folder,root)
     assert prepare(root)==1
     assert not list(root.rglob("report.json"))
+    from zipfile import ZipFile
+    with ZipFile(root/"review_packets"/"reviewer_a.zip") as packet:
+        assert set(packet.namelist())=={"labels.jsonl","pairs/pair-1/before.png","pairs/pair-1/after.png"}
     a=root/"review_packets"/"reviewer_a.jsonl"
     b=root/"review_packets"/"reviewer_b.jsonl"
     assert read_rows(a)[0]["defect"] is None
@@ -42,6 +45,8 @@ def test_handoff(tmp_path):
     r=run(root/"manifest.jsonl",root/"annotations.jsonl",root/"result.json")
     assert r["metrics"]["pixel"]["tp"]==1
     assert r["metrics"]["fusion"]["review_positive"]==1
+    with pytest.raises(ValueError,match="already exists"):
+        finalize(root,a,b,adj)
 
 def test_tampering_and_duplicate(tmp_path):
     folder=capture(tmp_path);root=tmp_path/"study"
