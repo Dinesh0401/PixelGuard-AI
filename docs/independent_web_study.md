@@ -25,3 +25,19 @@ python -m pixelguard.study_collection finalize study reviewer-a.jsonl reviewer-b
 python -m pixelguard.web_study study/manifest.jsonl study/annotations.jsonl
 ```
 Omit --adjudications if no disagreements. A finalized directory is not overwritten. Keep the dataset and reviewer information private unless explicitly licensed for release. The collector verifies file hashes and prevents accidental exposure of predictions; it cannot prove independent authorship, genuine human participation, or whether the provided expected-change description is unbiased. The example commands are instructions, not a collected study.
+
+## Local reviewer application
+Extract your own reviewer archive into a private directory. Install the project with the demo extra and run:
+```sh
+python -m pip install -e ".[demo]"
+streamlit run pixelguard/reviewer.py --server.address 127.0.0.1 -- /path/to/extracted-packet
+```
+Select each pair, read the intended change, and independently label whether the candidate has a defect. Export labels only after all pairs are answered. Do not share the other reviewer's answers. Session state is not durable; export before closing. The interface has no model predictions. It has not been used for a real human study yet.
+
+## Review burden and cost
+For observed confusion counts and assumptions about the cost of false alarms (a), missed defects (b), review (c), reviewer sensitivity (s) and specificity (t), calculate
+`a*(FP + (1-t)*review_negative) + b*(FN + (1-s)*review_positive) + c*(review_positive + review_negative)`.
+The assumptions are not measured human performance. Report them explicitly and vary them in sensitivity analysis. Example:
+```sh
+python -m pixelguard.review_cost artifacts/web-study.json --false-alert-cost 1 --missed-defect-cost 10 --review-cost 0.5 --reviewer-sensitivity 0.9 --reviewer-specificity 0.9
+```
