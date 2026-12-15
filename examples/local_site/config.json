@@ -1,0 +1,16 @@
+{
+  "width": 640,
+  "height": 360,
+  "elements": [
+    {
+      "key": "next",
+      "selector": "#next",
+      "group": "checkout_actions"
+    },
+    {
+      "key": "save",
+      "selector": "#save",
+      "group": "checkout_actions"
+    }
+  ]
+}
