@@ -10,6 +10,8 @@ def test_config():
     with pytest.raises(ValueError):
         validate_config({**CONFIG,"width":9999})
     with pytest.raises(ValueError):
+        validate_config({**CONFIG,"elements":[{**CONFIG["elements"][0],"allow_overlap":"false"}]})
+    with pytest.raises(ValueError):
         validate_config({**CONFIG,"elements":[CONFIG["elements"][0]]*2})
 
 @pytest.mark.browser
