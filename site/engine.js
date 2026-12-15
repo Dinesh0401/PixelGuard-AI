@@ -50,8 +50,8 @@ function findings(elements,w,h){
   }
   return out;
 }
-function triage(a,b,w,h,prior,current){
-  const visual=analyze(a,b,w,h);
+function triage(a,b,w,h,prior,current,threshold=24,minPixels=12){
+  const visual=analyze(a,b,w,h,threshold,minPixels);
   const scope=es=>JSON.stringify(es.map(e=>[e.key,e.group??"default",Boolean(e.allow_overlap)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
   if(!prior?.length||!current?.length||scope(prior)!==scope(current))return {...visual,status:"review",findings:[],reason:"Missing comparable geometry"};
   const previous=new Map(findings(prior,w,h).map(f=>[JSON.stringify([f.kind,f.keys]),f.score]));
@@ -61,6 +61,18 @@ function triage(a,b,w,h,prior,current){
   if(next.length||visual.changed_fraction>0)return {...visual,status:"review",findings:next,reason:"Uncorroborated geometry or visual change"};
   return {...visual,status:"no_detected_regression",findings:[],reason:"No qualifying changes or geometry regressions"};
 }
-const api={analyze,triage};
+function heatmap(a,b,w,h,threshold=24){
+  check(w,h,a,b);
+  if(!Number.isInteger(threshold)||threshold<0||threshold>255)throw Error("Invalid threshold");
+  const output=new Uint8ClampedArray(a.length);
+  for(let j=0;j<a.length;j+=4){
+    const d=Math.max(Math.abs(a[j]-b[j]),Math.abs(a[j+1]-b[j+1]),Math.abs(a[j+2]-b[j+2]));
+    if(d>threshold){output[j]=255;output[j+1]=Math.round(190*(1-d/255));output[j+2]=25;}
+    else {const gray=Math.round((b[j]+b[j+1]+b[j+2])/3*.35+140);output[j]=output[j+1]=output[j+2]=gray;}
+    output[j+3]=255;
+  }
+  return output;
+}
+const api={analyze,triage,heatmap};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.PixelGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
