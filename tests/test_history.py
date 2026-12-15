@@ -4,11 +4,11 @@ import sqlite3
 import pytest
 from pixelguard.history import connect,record,approve,compare
 
-def fixture(root,status="review",fraction=.1,reference="a"):
+def fixture(root,status="review",fraction=.1,reference="a",rendered_reference="before.png"):
     root.mkdir()
     folder=root/"320x200";folder.mkdir()
     for name in ("before.png","after.png"):
-        (folder/name).write_bytes(name.encode())
+        (folder/name).write_bytes((rendered_reference if name=="before.png" else name).encode())
     p={"browser":"chromium","browser_version":"1","viewport":[320,200],
        "config_sha256":"cfg","source_sha256":[reference,"b"],
        "files":{name:sha256((folder/name).read_bytes()).hexdigest() for name in ("before.png","after.png")}}
@@ -32,6 +32,8 @@ def test_history(tmp_path):
         approve(db,b,"reviewer","reason")
     c=record(db,"v3",fixture(tmp_path/"three",reference="different"))
     assert compare(db,a,c)["rows"][0]["changed_fraction_delta"] is None
+    d=record(db,"v4",fixture(tmp_path/"four",rendered_reference="changed render"))
+    assert compare(db,a,d)["rows"][0]["changed_fraction_delta"] is None
     with pytest.raises(sqlite3.IntegrityError):
         record(db,"v1",tmp_path/"one"/"matrix.json")
     db.close()
