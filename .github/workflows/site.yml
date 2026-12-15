@@ -1,7 +1,7 @@
 name: Static demo
 on:
   push:
-    paths: ['site/**','tests/site_engine.test.cjs','.github/workflows/site.yml']
+    paths: ['site/**','tests/site_engine.test.cjs','tests/test_static_site.py','.github/workflows/site.yml']
   workflow_dispatch:
     inputs:
       publish:
@@ -20,6 +20,12 @@ jobs:
           node-version: '22'
       - run: node --test tests/site_engine.test.cjs
       - run: node --check site/app.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e '.[browser,dev]'
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -m browser tests/test_static_site.py -q
       - uses: actions/upload-artifact@v4
         with:
           name: pixelguard-static-site
