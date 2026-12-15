@@ -118,3 +118,11 @@ Open `artifacts/local-site/report.html`. Append `--gate` to block suspected defe
 - [Completion and release audit](docs/completion_audit.md)
 
 The local research prototype, reproducible experiments, interactive dashboard and Docker deployment are implemented. The learned model remains blocked; a fresh independently adjudicated web dataset and public hosting are not complete. The paper is a draft, not a submitted or peer-reviewed publication.
+
+## Browser-only portfolio demo
+
+```sh
+python -m http.server 8000 --directory site
+```
+
+Open http://localhost:8000. Compare built-in controlled scenarios or your own same-size screenshots without uploading them. The static demo uses deterministic image/geometry rules, not learned inference. [Public demo and GitHub Pages setup](docs/public_demo.md). Pages publication requires repository settings and an explicit workflow dispatch; no public URL is claimed yet.
