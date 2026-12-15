@@ -7,6 +7,8 @@ on:
       - '.dockerignore'
       - 'pixelguard/demo.py'
       - 'tests/test_demo_ui.py'
+      - 'tests/test_reviewer_ui.py'
+      - 'pixelguard/reviewer.py'
       - '.github/workflows/demo.yml'
 permissions:
   contents: read
@@ -21,7 +23,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -e '.[dev,browser,demo]'
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_demo_ui.py -q
+      - run: python -m pytest tests/test_demo_ui.py tests/test_reviewer_ui.py -q
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20
