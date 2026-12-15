@@ -44,7 +44,7 @@ function findings(elements,w,h){
   }
   for(let i=0;i<ordered.length;i++)for(let j=i+1;j<ordered.length;j++){
     const a=ordered[i],b=ordered[j];
-    if(a.group!==b.group||a.allow_overlap||b.allow_overlap)continue;
+    if((a.group??"default")!==(b.group??"default")||a.allow_overlap||b.allow_overlap)continue;
     const score=intersection(a.box,b.box)/Math.min(a.box.width*a.box.height,b.box.width*b.box.height);
     if(score>=.1)out.push({kind:"peer_overlap",keys:[a.key,b.key],score,boxes:[a.box,b.box]});
   }
@@ -52,12 +52,13 @@ function findings(elements,w,h){
 }
 function triage(a,b,w,h,prior,current){
   const visual=analyze(a,b,w,h);
-  if(!prior||!current||prior.map(e=>e.key).sort().join("\0")!==current.map(e=>e.key).sort().join("\0"))return {...visual,status:"review",findings:[],reason:"Missing comparable geometry"};
+  const scope=es=>JSON.stringify(es.map(e=>[e.key,e.group??"default",Boolean(e.allow_overlap)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
+  if(!prior?.length||!current?.length||scope(prior)!==scope(current))return {...visual,status:"review",findings:[],reason:"Missing comparable geometry"};
   const previous=new Map(findings(prior,w,h).map(f=>[JSON.stringify([f.kind,f.keys]),f.score]));
   const next=findings(current,w,h).filter(f=>{const v=previous.get(JSON.stringify([f.kind,f.keys]));return v===undefined||f.score>v+.05;});
   const supported=next.filter(f=>f.boxes.some(b=>visual.regions.some(r=>intersection(b,r)>0)));
   if(supported.length)return {...visual,status:"suspected_defect",findings:supported,reason:"New or worsened geometry violation intersects visual change"};
-  if(next.length||visual.regions.length)return {...visual,status:"review",findings:next,reason:"Uncorroborated geometry or visual change"};
+  if(next.length||visual.changed_fraction>0)return {...visual,status:"review",findings:next,reason:"Uncorroborated geometry or visual change"};
   return {...visual,status:"no_detected_regression",findings:[],reason:"No qualifying changes or geometry regressions"};
 }
 const api={analyze,triage};
