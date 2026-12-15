@@ -23,3 +23,10 @@ Run the same two trusted builds at multiple viewport sizes:
 python -m pixelguard.viewport_matrix examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json examples/local_site/viewports.json --output artifacts/viewport-matrix
 ```
 Open artifacts/viewport-matrix/index.html for an aggregate summary and per-viewport evidence reports. Add --gate to reject a suspected defect or review at any viewport. Each run requires a new output directory to avoid stale results. This checks viewport sizes, not actual mobile hardware or cross-browser rendering.
+
+For engine-specific regressions, install all three Playwright engines and pass --engines:
+```sh
+python -m playwright install chromium firefox webkit
+python -m pixelguard.viewport_matrix examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json examples/local_site/viewports.json --engines chromium firefox webkit --output artifacts/cross-browser-matrix
+```
+The reference and candidate are compared within each engine; screenshots from different engines are not treated as interchangeable. The report records the engine and its version. With three viewports and three engines, nine comparisons are performed. This is not equivalent to testing branded Safari/Chrome releases, physical devices, or every rendering configuration. See the dedicated cross-browser workflow for verification status.
