@@ -13,6 +13,8 @@ dependencies = ["numpy>=1.24,<3", "Pillow>=10,<13"]
 dev = ["pytest>=8,<10"]
 browser = ["playwright>=1.45,<2"]
 learned = ["torch>=2.3,<3"]
+demo = ["streamlit>=1.40,<2"]
+external = ["datasets>=3,<5"]
 
 [project.scripts]
 pixelguard = "pixelguard.cli:main"
