@@ -6,6 +6,7 @@ you own or trust; this is not an untrusted-code execution sandbox.
 import argparse
 from dataclasses import asdict
 from io import BytesIO
+from hashlib import sha256
 import json
 from pathlib import Path
 from time import perf_counter
@@ -75,6 +76,7 @@ def compare_files(before,after,config,output):
     with sync_playwright() as p:
         browser=p.chromium.launch()
         try:
+            browser_version=browser.version
             a,prior,blocked_before=capture(browser,sources[0],w,h,items)
             b,current,blocked_after=capture(browser,sources[1],w,h,items)
         finally:
@@ -96,6 +98,19 @@ def compare_files(before,after,config,output):
     out.mkdir(parents=True,exist_ok=True)
     a.save(out/"before.png")
     b.save(out/"after.png")
+    # Snapshot sidecars are valid only for complete, unblocked comparisons.
+    for name,elements in (("before",prior),("after",current)):
+        path=out/(name+"-snapshot.json")
+        if complete and not blocked:
+            path.write_text(json.dumps({"viewport":[w,h],"dpr":1,
+                "elements":[asdict(e) for e in elements]},indent=2),encoding="utf-8")
+        else:
+            path.unlink(missing_ok=True)
+    result["capture_provenance"]={"browser":"chromium","browser_version":browser_version,
+        "viewport":[w,h],"dpr":1,"source_sha256":[sha256(s.encode("utf-8")).hexdigest() for s in sources],
+        "config_sha256":sha256(json.dumps(config,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
+        "files":{p.name:sha256(p.read_bytes()).hexdigest() for p in
+                 (out/"before.png",out/"after.png",out/"before-snapshot.json",out/"after-snapshot.json") if p.is_file()}}
     (out/"report.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     render(out)
     return result
