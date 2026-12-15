@@ -29,7 +29,6 @@ def summarize(rows):
     c=Counter()
     for row in rows:
         t,p=row.truth,row.prediction
-        c["review_positive" if t else "review_negative" if p is None else "tn"] += 0
         key=("review_positive" if t else "review_negative") if p is None else (
             "tp" if t and p else "fp" if p else "fn" if t else "tn")
         c[key]+=1
