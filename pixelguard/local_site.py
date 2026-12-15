@@ -1,0 +1,104 @@
+"""Compare two trusted, self-contained local HTML builds in isolated Chromium contexts.
+
+Network access, service workers and external resources are blocked. Use only HTML
+you own or trust; this is not an untrusted-code execution sandbox.
+"""
+import argparse
+from dataclasses import asdict
+from io import BytesIO
+import json
+from pathlib import Path
+from time import perf_counter
+from PIL import Image
+from .geometry import Box, Element
+from .decision import analyze
+
+
+def capture(browser, html, width, height, selectors):
+    context = browser.new_context(viewport={"width": width, "height": height},
+                                  device_scale_factor=1, service_workers="block",
+                                  accept_downloads=False)
+    try:
+        context.route("**/*", lambda route: route.abort())
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        page.set_content(html, wait_until="load", timeout=10000)
+        page.evaluate("document.fonts.ready")
+        elements = []
+        for item in selectors:
+            loc = page.locator(item["selector"])
+            if loc.count() != 1 or not loc.is_visible():
+                continue
+            rect = loc.bounding_box()
+            if rect is not None and rect["width"] > 0 and rect["height"] > 0:
+                elements.append(Element(item["key"], Box(**rect), item["group"],
+                                        item.get("allow_overlap", False)))
+        with Image.open(BytesIO(page.screenshot(animations="disabled", scale="css",
+                                                 timeout=10000))) as img:
+            return img.convert("RGB"), elements
+    finally:
+        context.close()
+
+
+def validate_config(config):
+    w,h=config["width"],config["height"]
+    if type(w) is not int or type(h) is not int or not (64<=w<=1920 and 64<=h<=1080):
+        raise ValueError("viewport must be 64–1920 by 64–1080 CSS pixels")
+    items=config["elements"]
+    if not items or len(items)>100:
+        raise ValueError("specify 1–100 explicitly comparable elements")
+    keys=set()
+    for item in items:
+        if not all(isinstance(item[k],str) and item[k] for k in ("key","group","selector")):
+            raise ValueError("nonempty keys, groups and selectors required")
+        if item["key"] in keys:
+            raise ValueError("duplicate key")
+        keys.add(item["key"])
+    return w,h,items
+
+
+def compare_files(before,after,config,output):
+    from playwright.sync_api import sync_playwright
+    from .report import render
+    w,h,items=validate_config(config)
+    sources=[Path(p).read_text(encoding="utf-8") for p in (before,after)]
+    if any(len(s)>2_000_000 for s in sources):
+        raise ValueError("HTML exceeds 2 million character limit")
+    t=perf_counter()
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        try:
+            a,prior=capture(browser,sources[0],w,h,items)
+            b,current=capture(browser,sources[1],w,h,items)
+        finally:
+            browser.close()
+    complete=len(prior)==len(current)==len(items)
+    report=analyze(a,b,prior if complete else None,current if complete else None)
+    result=asdict(report)
+    if not complete:
+        result["reason"]="Configured element missing, ambiguous or hidden; review required"
+    result["capture_and_analysis_ms"]=(perf_counter()-t)*1000
+    result["missing_before"]=sorted({i["key"] for i in items}-{e.key for e in prior})
+    result["missing_after"]=sorted({i["key"] for i in items}-{e.key for e in current})
+    out=Path(output)
+    out.mkdir(parents=True,exist_ok=True)
+    a.save(out/"before.png")
+    b.save(out/"after.png")
+    (out/"report.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
+    render(out)
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("before");p.add_argument("after");p.add_argument("config")
+    p.add_argument("--output",default="artifacts/local-site")
+    p.add_argument("--gate",action="store_true",help="exit 2 on suspected defect or review")
+    a=p.parse_args()
+    r=compare_files(a.before,a.after,json.loads(Path(a.config).read_text(encoding="utf-8")),a.output)
+    print(json.dumps(r,indent=2))
+    if a.gate and r["status"]!="no_detected_regression":
+        raise SystemExit(2)
+
+if __name__=="__main__":
+    main()
