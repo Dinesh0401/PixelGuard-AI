@@ -24,9 +24,19 @@ def test_compare(tmp_path):
     r=compare_files(a,b,CONFIG,tmp_path/"report")
     assert r["status"]=="suspected_defect"
     assert (tmp_path/"report"/"report.html").exists()
+    from hashlib import sha256
+    import json
+    folder=tmp_path/"report"
+    for name,digest in r["capture_provenance"]["files"].items():
+        assert sha256((folder/name).read_bytes()).hexdigest()==digest
+    snapshot=json.loads((folder/"after-snapshot.json").read_text())
+    assert snapshot["viewport"]==[320,200] and snapshot["dpr"]==1
+    assert len(snapshot["elements"])==2
     b.write_text('<button id="a">A</button>')
-    r=compare_files(a,b,CONFIG,tmp_path/"missing")
+    r=compare_files(a,b,CONFIG,tmp_path/"report")
     assert r["status"]=="review" and r["missing_after"]==["b"]
+    assert not (folder/"after-snapshot.json").exists()
+    assert "after-snapshot.json" not in r["capture_provenance"]["files"]
 
 @pytest.mark.browser
 def test_blocked_resources_require_review(tmp_path):
