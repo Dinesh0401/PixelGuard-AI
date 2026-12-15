@@ -21,20 +21,20 @@ def analyze(before: Image.Image, after: Image.Image,
     mask = change_mask(before, after, threshold)
     changed = float(mask.mean())
     localized = regions(mask, min_pixels)
-    if prior_elements is None or current_elements is None:
+    if not prior_elements or not current_elements:
         return Report("review", changed, localized, [], "Missing comparable geometry")
     viewport = Box(0, 0, *after.size)
     findings = regressions(inspect(prior_elements, viewport),
                            inspect(current_elements, viewport))
-    if {e.key for e in prior_elements} != {e.key for e in current_elements}:
-        return Report("review", changed, localized, findings, "Element identity changed")
+    if {(e.key,e.group,e.allow_overlap) for e in prior_elements} != {(e.key,e.group,e.allow_overlap) for e in current_elements}:
+        return Report("review", changed, localized, findings, "Element identity or inspection policy changed")
     changed_boxes = [Box(r.x,r.y,r.width,r.height) for r in localized]
     supported = [f for f in findings if any(b.intersection(c)>0
                  for b in f.boxes for c in changed_boxes)]
     if supported:
         return Report("suspected_defect", changed, localized, supported,
                       "New or worsened geometry violation intersects visual change")
-    if findings or localized:
+    if findings or changed > 0:
         return Report("review", changed, localized, findings,
                       "Uncorroborated geometry or visual change")
     return Report("no_detected_regression", changed, [], [],
