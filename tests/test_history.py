@@ -44,3 +44,16 @@ def test_tamper(tmp_path):
         record(db,"v1",path)
     assert db.execute("SELECT count(*) FROM runs").fetchone()[0]==0
     db.close()
+
+def test_html_report(tmp_path):
+    from pixelguard.history import render_history
+    db=connect(":memory:")
+    run_id=record(db,"<script>alert(1)</script>",fixture(tmp_path/"run"))
+    approve(db,run_id,"reviewer","<b>intentional</b>")
+    out=tmp_path/"history.html"
+    render_history(db,out)
+    html=out.read_text()
+    assert "<script>alert" not in html
+    assert "&lt;script&gt;" in html
+    assert "&lt;b&gt;intentional" in html
+    db.close()
