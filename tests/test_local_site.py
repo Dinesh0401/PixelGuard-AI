@@ -27,3 +27,15 @@ def test_compare(tmp_path):
     b.write_text('<button id="a">A</button>')
     r=compare_files(a,b,CONFIG,tmp_path/"missing")
     assert r["status"]=="review" and r["missing_after"]==["b"]
+
+@pytest.mark.browser
+def test_blocked_resources_require_review(tmp_path):
+    pytest.importorskip("playwright")
+    a=tmp_path/"a.html"
+    b=tmp_path/"b.html"
+    html='<button id="a">A</button><button id="b">B</button><img src="https://example.invalid/private?token=example">'
+    a.write_text(html);b.write_text(html)
+    r=compare_files(a,b,CONFIG,tmp_path/"blocked")
+    assert r["status"]=="review"
+    assert r["blocked_requests_before"]>=1 and r["blocked_requests_after"]>=1
+    assert "example.invalid" not in (tmp_path/"blocked"/"report.json").read_text()
