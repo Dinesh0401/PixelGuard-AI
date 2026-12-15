@@ -17,6 +17,13 @@ jobs:
       - run: python -m pytest -q
       - run: python -m pixelguard.benchmark --count 5
       - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -m browser tests/test_local_site.py -q
+      - run: python -m pixelguard.local_site examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json
+      - run: |
+          set +e
+          python -m pixelguard.local_site examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json --gate
+          code=$?
+          test "$code" -eq 2
       - run: python -m pixelguard.browser --case overlap
       - run: python -c "import json; assert json.load(open('artifacts/browser/report.json'))['status']=='suspected_defect'"
       - run: python -m pixelguard.report
