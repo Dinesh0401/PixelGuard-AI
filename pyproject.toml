@@ -24,3 +24,6 @@ include = ["pixelguard*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+markers = ["browser: requires installed Chromium"]
+addopts = "-m 'not browser'"
