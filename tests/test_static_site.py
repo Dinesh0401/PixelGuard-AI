@@ -32,6 +32,14 @@ def test_static_site(tmp_path):
                 page.locator("#compare").click()
                 page.wait_for_function("document.querySelector('#status').textContent==='review'")
                 assert "Missing comparable geometry" in page.locator("#reason").inner_text()
+                assert page.locator("#export").is_enabled()
+                Image.new("RGB",(16,16),"white").save(tmp_path/"small.png")
+                page.locator("#fileB").set_input_files(str(tmp_path/"small.png"))
+                assert page.locator("#export").is_disabled()
+                page.locator("#compare").click()
+                page.wait_for_function("document.querySelector('#error').textContent.includes('identical dimensions')")
+                assert page.locator("#export").is_disabled()
+                assert page.locator("#status").inner_text()=="—"
                 assert not errors
             finally:
                 browser.close()
