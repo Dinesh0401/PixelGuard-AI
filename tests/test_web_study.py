@@ -54,3 +54,16 @@ def test_manifest_and_review(tmp_path):
     (tmp_path/"a.json").write_text("tampered")
     with pytest.raises(ValueError,match="hash mismatch"):
         run(manifest,annotations,tmp_path/"out.json")
+
+def test_spatial_and_scope_consistency():
+    a=Image.new("RGB",(100,100),"white")
+    b=a.copy()
+    b.paste("black",(80,80,100,100))
+    prior=[Element("a",Box(0,0,20,20)),Element("b",Box(40,0,20,20))]
+    current=[prior[0],Element("b",Box(5,0,20,20))]
+    assert compare(a,b,prior,current)=={"pixel":True,"geometry":True,"fusion":None}
+    drift=[Element(e.key,e.box,"different") for e in prior]
+    assert compare(a,a,prior,drift)=={"pixel":False,"geometry":None,"fusion":None}
+    b=a.copy()
+    b.putpixel((0,0),(0,0,0))
+    assert compare(a,b,prior,prior)["fusion"] is None
