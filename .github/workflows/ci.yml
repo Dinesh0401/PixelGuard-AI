@@ -17,7 +17,7 @@ jobs:
       - run: python -m pytest -q
       - run: python -m pixelguard.benchmark --count 5
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest -m browser tests/test_local_site.py -q
+      - run: python -m pytest -m browser tests/test_local_site.py tests/test_viewport_matrix.py -q
       - run: python -m pixelguard.local_site examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json
       - run: |
           set +e
