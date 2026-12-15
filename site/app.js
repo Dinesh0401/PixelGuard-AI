@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let last=null;
+let last=null,session=null;
 function rect(x,y,width,height){return {x,y,width,height};}
 function fixture(canvas,kind){
   canvas.width=320;canvas.height=200;
@@ -19,13 +19,12 @@ function fixture(canvas,kind){
 }
 function pixels(c){return c.getContext("2d").getImageData(0,0,c.width,c.height).data;}
 function evaluate(prior,current,source){
+  session={prior,current,source};
+  const threshold=Number($("threshold").value);
   const a=$("before"),b=$("after"),c=$("overlay");
   const start=performance.now();
-  last={...PixelGuard.triage(pixels(a),pixels(b),a.width,a.height,prior,current),source,width:a.width,height:a.height,analysis_ms:performance.now()-start};
-  c.width=b.width;c.height=b.height;
-  const ctx=c.getContext("2d");ctx.drawImage(b,0,0);
-  ctx.strokeStyle="#dc2626";ctx.lineWidth=Math.max(2,b.width/400);
-  for(const r of last.regions)ctx.strokeRect(r.x,r.y,r.width,r.height);
+  last={...PixelGuard.triage(pixels(a),pixels(b),a.width,a.height,prior,current,threshold),source,threshold,min_pixels:12,width:a.width,height:a.height,analysis_ms:performance.now()-start};
+  renderView();
   $("status").textContent=last.status.replaceAll("_"," ");
   $("fraction").textContent=(last.changed_fraction*100).toFixed(2)+"%";
   $("latency").textContent=last.analysis_ms.toFixed(2)+" ms";
@@ -33,8 +32,28 @@ function evaluate(prior,current,source){
   $("evidence").textContent=JSON.stringify({findings:last.findings,regions:last.regions.slice(0,20),total_regions:last.regions.length},null,2);
   $("export").disabled=false;
 }
+function renderView(){
+  const mode=$("view").value;
+  $("wipeControl").hidden=mode!=="wipe";
+  if(!last)return;
+  const a=$("before"),b=$("after"),c=$("overlay");
+  c.width=b.width;c.height=b.height;
+  const ctx=c.getContext("2d");
+  if(mode==="heatmap"){
+    const data=PixelGuard.heatmap(pixels(a),pixels(b),a.width,a.height,last.threshold);
+    ctx.putImageData(new ImageData(data,a.width,a.height),0,0);
+  }else if(mode==="wipe"){
+    ctx.drawImage(b,0,0);
+    const x=Math.round(a.width*Number($("wipe").value)/100);
+    if(x>0)ctx.drawImage(a,0,0,x,a.height,0,0,x,a.height);
+    if(x>0&&x<a.width){ctx.fillStyle="#111827";ctx.fillRect(x,0,2,a.height);}
+  }else{
+    ctx.drawImage(b,0,0);ctx.strokeStyle="#dc2626";ctx.lineWidth=Math.max(2,b.width/400);
+    for(const r of last.regions)ctx.strokeRect(r.x,r.y,r.width,r.height);
+  }
+}
 function invalidate(){
-  last=null;
+  last=null;session=null;
   $("export").disabled=true;
   for(const id of ["status","fraction","latency"])$(id).textContent="—";
   $("reason").textContent="Run an analysis to generate a new report.";
@@ -53,11 +72,19 @@ async function decode(file){
   return image;
 }
 $("run").addEventListener("click",run);
+$("view").addEventListener("change",renderView);
+$("wipe").addEventListener("input",renderView);
+$("threshold").addEventListener("input",()=>{
+  $("thresholdValue").textContent=$("threshold").value;
+});
+$("threshold").addEventListener("change",()=>{
+  if(session)evaluate(session.prior,session.current,session.source);
+});
 for(const id of ["scenario","fileA","fileB"])$(id).addEventListener("change",invalidate);
 $("compare").addEventListener("click",async()=>{
   let a,b;
   invalidate();
-  for(const id of ["scenario","fileA","fileB"])$(id).disabled=true;
+  for(const id of ["scenario","fileA","fileB","threshold"])$(id).disabled=true;
   $("compare").disabled=true;$("run").disabled=true;$("error").textContent="";
   try{
     a=await decode($("fileA").files[0]);b=await decode($("fileB").files[0]);
