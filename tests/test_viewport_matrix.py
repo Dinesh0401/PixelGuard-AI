@@ -28,3 +28,12 @@ def test_responsive_only_fault(tmp_path):
     assert (output/"320x200"/"report.html").is_file()
     with pytest.raises(FileExistsError):
         run(a,b,CONFIG,[{"width":320,"height":200}],output)
+
+    from pixelguard.history import connect,record,get,approve
+    db=connect(":memory:")
+    run_id=record(db,"responsive-fixture",output/"matrix.json")
+    assert get(db,run_id)["status"]=="suspected_defect"
+    assert len(get(db,run_id)["rows"])==2
+    with pytest.raises(ValueError,match="suspected"):
+        approve(db,run_id,"test reviewer","test only")
+    db.close()
