@@ -131,3 +131,5 @@ Open http://localhost:8000. Compare built-in controlled scenarios or your own sa
 The [release packaging workflow](https://github.com/Dinesh0401/PixelGuard-AI/actions/runs/49619857213) successfully built and installed the package in a clean environment at its recorded commit. It publishes package archives, dependency versions and SHA-256 checksums as workflow artifacts, not a public PyPI release.
 
 The [independent web study protocol](docs/independent_web_study.md) includes commands to collect hash-verified captures, generate separate blinded reviewer archives, adjudicate returned labels and run the frozen evaluator. No human labels or new independent results have been fabricated. See [release checklist](docs/release_checklist.md).
+
+The independent-study tooling now includes a local Streamlit reviewer interface and an explicit cost model for false alarms, missed defects and human review. See the [study protocol](docs/independent_web_study.md) for commands and assumptions. No reviewer performance is claimed before real data are collected.
