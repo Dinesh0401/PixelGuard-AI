@@ -10,6 +10,7 @@ from .external import resolve,validate
 from .annotation import audit
 from .geometry import Box,Element,inspect,regressions
 from .vision import change_mask,regions
+from .decision import analyze
 from .metrics import Observation,summarize
 
 
@@ -20,7 +21,12 @@ def read_snapshot(root,path,digest,image_size):
         raise ValueError("snapshot viewport/DPR does not match screenshot")
     elements=[]
     for row in data["elements"]:
-        elements.append(Element(row["key"],Box(**row["box"]),row["group"],row.get("allow_overlap",False)))
+        flag=row.get("allow_overlap",False)
+        if type(flag) is not bool:
+            raise ValueError("allow_overlap must be Boolean")
+        if not all(isinstance(row[k],str) and row[k] for k in ("key","group")):
+            raise ValueError("snapshot keys and groups must be nonempty strings")
+        elements.append(Element(row["key"],Box(**row["box"]),row["group"],flag))
     return elements
 
 
@@ -28,12 +34,14 @@ def compare(a,b,prior,current):
     if a.size!=b.size:
         return {"pixel":None,"geometry":None,"fusion":None}
     pixel=bool(regions(change_mask(a,b)))
-    if prior is None or current is None or not prior or not current or {e.key for e in prior}!={e.key for e in current}:
+    if not prior or not current or {(e.key,e.group,e.allow_overlap) for e in prior}!={(e.key,e.group,e.allow_overlap) for e in current}:
         return {"pixel":pixel,"geometry":None,"fusion":None}
     vp=Box(0,0,*a.size)
     geom=bool(regressions(inspect(prior,vp),inspect(current,vp)))
-    # Frozen page-level corroboration, as in the controlled browser ablation.
-    return {"pixel":pixel,"geometry":geom,"fusion":True if pixel and geom else None if pixel or geom else False}
+    # Use the same hardened spatially corroborated decision as the local tool.
+    report=analyze(a,b,prior,current)
+    fused=True if report.status=="suspected_defect" else None if report.status=="review" else False
+    return {"pixel":pixel,"geometry":geom,"fusion":fused}
 
 
 def run(manifest,annotations,output):
@@ -69,7 +77,7 @@ def run(manifest,annotations,output):
         m.pop("p50_ms",None);m.pop("p95_ms",None)
     result={"manifest_sha256":sha256(manifest.read_bytes()).hexdigest(),
             "annotations_sha256":sha256(annotations.read_bytes()).hexdigest(),
-            "samples":len(results),"groups":len({r["group"] for r in results}),
+            "method_version":"spatial-fusion-v2","samples":len(results),"groups":len({r["group"] for r in results}),
             "annotation_audit":{k:v for k,v in review.items() if k!="consensus"},
             "metrics":metrics,"rows":results}
     path=Path(output);path.parent.mkdir(parents=True,exist_ok=True)
