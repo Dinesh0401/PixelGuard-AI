@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 from hashlib import sha256
+from zipfile import ZipFile, ZIP_DEFLATED
 from .external import resolve, validate
 from .annotation import audit
 
@@ -63,13 +64,21 @@ def prepare(root):
     path=root/"review_packets"
     path.mkdir(exist_ok=False)
     for role in ("a","b"):
-        write_rows(path/f"reviewer_{role}.jsonl",
-                   [{**r,"defect":None} for r in public])
+        template=path/f"reviewer_{role}.jsonl"
+        write_rows(template,[{**r,"defect":None} for r in public])
+        # Separate archives prevent accidental disclosure of model evidence.
+        with ZipFile(path/f"reviewer_{role}.zip","x",compression=ZIP_DEFLATED) as packet:
+            packet.write(template,"labels.jsonl")
+            for row in public:
+                for key in ("before","after"):
+                    packet.write(root/row[key],row[key])
     write_rows(root/"unlabeled.jsonl",rows)
     return len(rows)
 
 def finalize(root, reviewer_a, reviewer_b, adjudications=None):
     root=Path(root)
+    if any((root/name).exists() for name in ("manifest.jsonl","annotations.jsonl")):
+        raise ValueError("finalized study already exists; use a new study directory")
     rows=read_rows(root/"unlabeled.jsonl")
     ids={r["id"] for r in rows}
     def labels(path):
