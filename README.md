@@ -95,4 +95,12 @@ python -m pixelguard.train_external --epochs 8
 python -m pixelguard.event_benchmark
 ```
 
-The learned Scry experiment reuses the upstream test corpus with disjoint app groups and is exploratory, not a fresh blinded test. Group calibration is conservative with few calibration groups. See the learned workflow for measured outcomes; no model performance or successful container deployment is claimed before the corresponding checks finish.
+The learned Scry experiment reuses the upstream test corpus with disjoint app groups and is exploratory, not a fresh blinded test. Group calibration is conservative with few calibration groups. See [verified learned-model results](docs/learned_results.md). The external model matches the always-positive baseline and is not eligible for promotion. The rule-based local demo remains separate from research-only model weights.
+
+Run the retrospective research promotion screen on generated metrics:
+
+```sh
+python -m pixelguard.promotion artifacts/siamese/metrics.json
+```
+
+Passing this screen is not production approval. Independent web data and human adjudication remain outstanding.
