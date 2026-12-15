@@ -2,6 +2,7 @@
 import argparse
 import json
 import sqlite3
+from html import escape
 from hashlib import sha256
 from pathlib import Path
 from datetime import datetime, timezone
@@ -117,6 +118,14 @@ def compare(db,old_id,new_id):
                      "changed_fraction_delta":y["changed_fraction"]-x["changed_fraction"] if comparable else None})
     return {"previous":a["release"],"current":b["release"],"rows":rows}
 
+def render_history(db,output):
+    runs=db.execute("SELECT id,release,status,recorded_at FROM runs ORDER BY id").fetchall()
+    approvals=db.execute("SELECT run_id,actor,reason,recorded_at FROM approvals ORDER BY id").fetchall()
+    def table(headers,rows):
+        return "<table><thead><tr>"+"".join("<th>"+escape(h)+"</th>" for h in headers)+"</tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in rows)+"</tbody></table>"
+    page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PixelGuard release history</title><style>body{font:16px/1.5 system-ui;margin:32px;color:#172033;background:#f6f8fb}main{max-width:1100px;margin:auto}table{border-collapse:collapse;width:100%;background:white}td,th{padding:12px;text-align:left;border:1px solid #cbd5e1;overflow-wrap:anywhere}section{overflow:auto;margin:24px 0}small{color:#475569}</style><main><h1>Visual release history</h1><p>Local evidence records and explicit reviewer acknowledgements.</p><section><h2>Recorded releases</h2>'+table(("Run","Release","Decision","Recorded UTC"),runs)+'</section><section><h2>Review acknowledgements</h2>'+table(("Run","Reviewer","Reason","Recorded UTC"),approvals)+'</section><small>Not a signed audit log, deployment approval or proof of defect-free software.</small></main></html>'
+    Path(output).write_text(page,encoding="utf-8")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--db",default="pixelguard-history.sqlite3")
@@ -125,6 +134,7 @@ def main():
     a=sub.add_parser("approve");a.add_argument("run_id",type=int);a.add_argument("--actor",required=True);a.add_argument("--reason",required=True)
     c=sub.add_parser("compare");c.add_argument("old_id",type=int);c.add_argument("new_id",type=int)
     sub.add_parser("list")
+    h=sub.add_parser("report");h.add_argument("output")
     args=p.parse_args()
     db=connect(args.db)
     try:
@@ -134,6 +144,9 @@ def main():
             out={"approval_id":approve(db,args.run_id,args.actor,args.reason)}
         elif args.command=="compare":
             out=compare(db,args.old_id,args.new_id)
+        elif args.command=="report":
+            render_history(db,args.output)
+            out={"report":args.output}
         else:
             out=[{"id":r[0],"release":r[1],"status":r[2],"recorded_at":r[3]} for r in db.execute("SELECT id,release,status,recorded_at FROM runs ORDER BY id")]
         print(json.dumps(out,indent=2))
