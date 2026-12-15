@@ -1,0 +1,26 @@
+name: Development feature ablation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'pixelguard/alignment.py'
+      - 'pixelguard/development_experiment.py'
+      - '.github/workflows/development.yml'
+permissions:
+  contents: read
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e '.[dev,external]' 'scikit-learn>=1.5,<2'
+      - run: python -m pytest tests/test_alignment.py -q
+      - run: python -m pixelguard.development_experiment
+      - uses: actions/upload-artifact@v4
+        with:
+          name: development-validation
+          path: artifacts/development.json
