@@ -25,6 +25,7 @@ jobs:
       - run: python -c "import json; rows=[json.loads(s) for s in open('artifacts/monitor.jsonl')]; assert len(rows)==7 and any(r['temporal_status']=='persistent_defect' for r in rows)"
       - run: python -m pixelguard.site_benchmark
       - run: python -c "import json; d=json.load(open('artifacts/site-benchmark.json')); assert d['samples']==48; assert all(m['samples']==48 for m in d['metrics'].values())"
+      - run: python -c "from pixelguard.demo import inspect_scenario; a,b,c,r=inspect_scenario('checkout','paint_failure',800); assert r['pixel'] and not r['dom'] and r['fusion'] is None"
       - uses: actions/upload-artifact@v4
         with:
           name: pixelguard-evidence
