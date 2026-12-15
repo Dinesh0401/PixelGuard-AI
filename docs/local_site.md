@@ -16,3 +16,10 @@ To enforce a CI gate, append --gate. Exit 0 means no detected regression; exit 2
 This mode uses geometry and pixel evidence only; the advanced controlled demo additionally checks marked clipping, contrast and image failures. It does not load external URLs, upload screenshots, or automatically edit CSS.
 
 Blocked routed resource requests now require review, even if the two incomplete screenshots look identical. Reports retain counts, not URLs. This is a conservative completeness check, not a network security boundary: browser routing is not a sandbox against malicious HTML. Use only trusted self-contained builds.
+
+## Responsive matrix
+Run the same two trusted builds at multiple viewport sizes:
+```sh
+python -m pixelguard.viewport_matrix examples/local_site/before.html examples/local_site/after.html examples/local_site/config.json examples/local_site/viewports.json --output artifacts/viewport-matrix
+```
+Open artifacts/viewport-matrix/index.html for an aggregate summary and per-viewport evidence reports. Add --gate to reject a suspected defect or review at any viewport. Each run requires a new output directory to avoid stale results. This checks viewport sizes, not actual mobile hardware or cross-browser rendering.
