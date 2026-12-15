@@ -33,7 +33,16 @@ function evaluate(prior,current,source){
   $("evidence").textContent=JSON.stringify({findings:last.findings,regions:last.regions.slice(0,20),total_regions:last.regions.length},null,2);
   $("export").disabled=false;
 }
+function invalidate(){
+  last=null;
+  $("export").disabled=true;
+  for(const id of ["status","fraction","latency"])$(id).textContent="—";
+  $("reason").textContent="Run an analysis to generate a new report.";
+  $("evidence").textContent="";
+  for(const id of ["before","after","overlay"]){const c=$(id);c.getContext("2d").clearRect(0,0,c.width,c.height);}
+}
 function run(){
+  invalidate();
   $("error").textContent="";
   evaluate(fixture($("before"),"clean"),fixture($("after"),$("scenario").value),"controlled_drawn_fixture");
 }
@@ -44,8 +53,11 @@ async function decode(file){
   return image;
 }
 $("run").addEventListener("click",run);
+for(const id of ["scenario","fileA","fileB"])$(id).addEventListener("change",invalidate);
 $("compare").addEventListener("click",async()=>{
   let a,b;
+  invalidate();
+  for(const id of ["scenario","fileA","fileB"])$(id).disabled=true;
   $("compare").disabled=true;$("run").disabled=true;$("error").textContent="";
   try{
     a=await decode($("fileA").files[0]);b=await decode($("fileB").files[0]);
@@ -55,8 +67,8 @@ $("compare").addEventListener("click",async()=>{
       const ctx=canvas.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
     }
     evaluate(null,null,"local_images_without_geometry");
-  }catch(e){$("error").textContent=e.message;}
-  finally{if(a)a.close();if(b)b.close();$("compare").disabled=false;$("run").disabled=false;}
+  }catch(e){invalidate();$("error").textContent=e.message;}
+  finally{if(a)a.close();if(b)b.close();$("compare").disabled=false;$("run").disabled=false;for(const id of ["scenario","fileA","fileB"])$(id).disabled=false;}
 });
 $("export").addEventListener("click",()=>{
   if(!last)return;
